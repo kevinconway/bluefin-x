@@ -1,10 +1,17 @@
+ARG AKMODS_TAG=coreos-stable-45-7.2.11-300.fc45
+
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
 COPY build_files /
 
 # NVIDIA driver akmods (nvidia-open kernel modules).
+# AKMODS_TAG needs to be pinned to a the specific kernel version that the base
+# image incudes. The rolling tag (coreos-stable-45) tracks the latest Fedora
+# kernel and only works while it equals the base image's kernel. If the base
+# image updates the kernel then this build will fail ago and the pin needs to
+# be adjusted.
 # See: https://github.com/ublue-os/image-template#adding-nvidia-drivers
-FROM ghcr.io/ublue-os/akmods-nvidia-open:coreos-stable-45 AS nvidia-akmods
+FROM ghcr.io/ublue-os/akmods-nvidia-open:${AKMODS_TAG} AS nvidia-akmods
 
 # Base Image
 FROM ghcr.io/ublue-os/bluefin-dx:stable
