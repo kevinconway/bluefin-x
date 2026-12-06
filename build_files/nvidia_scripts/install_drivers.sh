@@ -2,6 +2,19 @@
 
 set -ouex pipefail
 
+# The ublue akmods RPMs require an exact kernel-uname-r match with the base
+# image's kernel, and ublue's nvidia-install.sh picks the kmod for the newest
+# kernel present in the akmods image, not the kernel actually installed here.
+# When the two diverge, dnf silently tries to swap the kernel and fails with
+# an unsolvable transaction. Fail fast with an actionable message instead;
+# the fix is to re-pin AKMODS_TAG in Containerfile.nvidia.
+KERNEL_VERSION="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+if ! compgen -G "/tmp/akmods-rpms/kmods/kmod-nvidia-${KERNEL_VERSION}-*" >/dev/null; then
+	echo "No NVIDIA akmods build for base kernel ${KERNEL_VERSION}. Available:" >&2
+	ls /tmp/akmods-rpms/kmods >&2
+	exit 1
+fi
+
 # Hit a case where the fedora-multimedia repos were updated but the bluefin
 # fedora base was not yet updated. Calling nvidia-install tries to install the
 # mesa-*.i686 from fedora-multimedia which then ends up looking like a conflict.
@@ -27,7 +40,6 @@ if [[ -f /etc/modprobe.d/nvidia-modeset.conf ]]; then
 	cp /etc/modprobe.d/nvidia-modeset.conf /usr/lib/modprobe.d/nvidia-modeset.conf
 fi
 
-KERNEL_VERSION="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
 export DRACUT_NO_XATTR=1
 dracut --no-hostonly --kver "$KERNEL_VERSION" --reproducible --add ostree \
 	-f "/usr/lib/modules/$KERNEL_VERSION/initramfs.img"
