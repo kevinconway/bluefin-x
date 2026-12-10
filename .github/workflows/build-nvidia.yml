@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
 
 env:
+  BASE_IMAGE: "ghcr.io/ublue-os/bluefin-dx:stable"  # keep in sync with Containerfile.nvidia
   IMAGE_DESC: "Personalized Bluefin DX with NVIDIA drivers"
   IMAGE_KEYWORDS: "bootc,ublue,universal-blue,bluefin,bluefin-dx,nvidia"
   IMAGE_LOGO_URL: "https://avatars.githubusercontent.com/u/120078124?s=200&v=4"  # Put your own image here for a fancy profile on https://artifacthub.io/!
@@ -97,6 +98,14 @@ jobs:
           sep-tags: " "
           sep-annotations: " "
 
+      # ublue's akmods-nvidia-open kmods must match the base image's kernel
+      # exactly, and ublue bumps that kernel whenever Fedora does. Resolve the
+      # matching akmods tag from the base image's ostree.linux label instead of
+      # pinning it by hand (this build failed three times on a stale pin).
+      - name: Resolve akmods tag for base kernel
+        id: akmods
+        run: .github/scripts/resolve-akmods-tag.sh "${BASE_IMAGE}"
+
       - name: Build Image
         id: build_image
         uses: redhat-actions/buildah-build@7a95fa7ee0f02d552a32753e7414641a04307056 # v2
@@ -108,6 +117,9 @@ jobs:
           image: ${{ env.IMAGE_NAME }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
+          build-args: |
+            BASE_IMAGE=${{ env.BASE_IMAGE }}
+            AKMODS_TAG=${{ steps.akmods.outputs.akmods_tag }}
           oci: false
 
       # Rechunk is a script that we use on Universal Blue to make sure there isnt a single huge layer when your image gets published.
