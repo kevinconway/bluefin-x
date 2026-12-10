@@ -1,4 +1,8 @@
-ARG AKMODS_TAG=coreos-stable-45-7.2.11-300.fc45
+ARG BASE_IMAGE=ghcr.io/ublue-os/bluefin-dx:stable
+# CI resolves AKMODS_TAG from the base image's kernel (see
+# .github/scripts/resolve-akmods-tag.sh). This default is only used for local
+# builds and must be re-pinned if the base image's kernel moves past it.
+ARG AKMODS_TAG=coreos-stable-45-7.3.4-300.fc45
 
 # Allow build scripts to be referenced without being copied into the final image
 FROM scratch AS ctx
@@ -14,7 +18,7 @@ COPY build_files /
 FROM ghcr.io/ublue-os/akmods-nvidia-open:${AKMODS_TAG} AS nvidia-akmods
 
 # Base Image
-FROM ghcr.io/ublue-os/bluefin-dx:stable
+FROM ${BASE_IMAGE}
 
 ### MODIFICATIONS
 ## make modifications desired in your image and install packages by modifying the build.sh script
